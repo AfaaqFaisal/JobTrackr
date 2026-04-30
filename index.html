@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1d27;
+      --border:   #2a2d3a;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --accent:   #10b981;
+      --accent-h: #34d399;
+
+      --applied:  #3b82f6;
+      --interview:#f59e0b;
+      --offer:    #22c55e;
+      --rejected: #ef4444;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      max-width: 960px;
+      margin: 0 auto 2rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+
+    .main { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+
+    /* ── Form card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.6rem 0.75rem;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+    select option { background: var(--surface); }
+
+    .form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 0.25rem; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.6rem 1.25rem;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-h); }
+
+    /* ── Filters ── */
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-label { font-size: 0.75rem; color: var(--muted); margin-right: 0.25rem; }
+
+    .pill {
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── Stats row ── */
+    .stats { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+    .stat {
+      flex: 1;
+      min-width: 120px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat .num { font-size: 1.5rem; font-weight: 700; }
+    .stat .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.2rem; }
+
+    .stat.applied  .num { color: var(--applied); }
+    .stat.interview .num { color: var(--interview); }
+    .stat.offer    .num { color: var(--offer); }
+    .stat.rejected .num { color: var(--rejected); }
+    .stat.total    .num { color: var(--accent-h); }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+    td { padding: 0.85rem 1rem; vertical-align: middle; }
+
+    .company { font-weight: 600; color: var(--text); }
+    .title   { color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.Applied   { background: rgba(59,130,246,0.15);  color: var(--applied); }
+    .badge.Interview { background: rgba(245,158,11,0.15);  color: var(--interview); }
+    .badge.Offer     { background: rgba(34,197,94,0.15);   color: var(--offer); }
+    .badge.Rejected  { background: rgba(239,68,68,0.15);   color: var(--rejected); }
+
+    .status-select {
+      appearance: none;
+      border-radius: 999px;
+      padding: 0.25rem 1.4rem 0.25rem 0.7rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      border: none;
+      cursor: pointer;
+      width: auto;
+      text-align-last: center;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14'%3E%3Cpath fill='%23ffffff' d='M5 1 L8.5 5 L1.5 5 Z M5 13 L1.5 9 L8.5 9 Z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.4rem center;
+    }
+    .status-select.Applied   { background-color: rgba(59,130,246,0.15);  color: var(--applied); }
+    .status-select.Interview { background-color: rgba(245,158,11,0.15);  color: var(--interview); }
+    .status-select.Offer     { background-color: rgba(34,197,94,0.15);   color: var(--offer); }
+    .status-select.Rejected  { background-color: rgba(239,68,68,0.15);   color: var(--rejected); }
+    .status-select:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+
+    .posting-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.8rem;
+    }
+    .posting-link:hover { text-decoration: underline; }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--muted);
+      padding: 0.3rem 0.6rem;
+      font-size: 1rem;
+      border-radius: 6px;
+    }
+
+    .btn-delete:hover { background: rgba(239,68,68,0.15); color: var(--rejected); }
+
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Job Tracker</h1>
+  <p>Keep tabs on every application in one place.</p>
+</header>
+
+<main class="main">
+
+  <!-- Add form -->
+  <div class="card">
+    <h2>Add Application</h2>
+    <div class="form-grid">
+      <div>
+        <label for="company">Company</label>
+        <input id="company" type="text" placeholder="e.g. Acme Corp" />
+      </div>
+      <div>
+        <label for="jobtitle">Job Title</label>
+        <input id="jobtitle" type="text" placeholder="e.g. Software Engineer" />
+      </div>
+      <div>
+        <label for="dateApplied">Date Applied</label>
+        <input id="dateApplied" type="date" />
+      </div>
+      <div>
+        <label for="status">Status</label>
+        <select id="status">
+          <option value="Applied">Applied</option>
+          <option value="Interview">Interview</option>
+          <option value="Offer">Offer</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="joburl">Job Posting URL <span style="text-transform:none;letter-spacing:0;font-size:0.7rem;">(optional)</span></label>
+        <input id="joburl" type="url" placeholder="https://..." />
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="addJob()">Add Job</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat total">    <div class="num" id="s-total">0</div>   <div class="lbl">Total</div></div>
+    <div class="stat applied">  <div class="num" id="s-applied">0</div> <div class="lbl">Applied</div></div>
+    <div class="stat interview"><div class="num" id="s-interview">0</div><div class="lbl">Interview</div></div>
+    <div class="stat offer">    <div class="num" id="s-offer">0</div>   <div class="lbl">Offer</div></div>
+    <div class="stat rejected"> <div class="num" id="s-rejected">0</div><div class="lbl">Rejected</div></div>
+  </div>
+
+  <!-- Filter + Table -->
+  <div class="card">
+    <div class="filters" style="margin-bottom:1.25rem;">
+      <span class="filter-label">Filter:</span>
+      <button class="pill active" data-filter="All"       onclick="setFilter(this)">All</button>
+      <button class="pill"        data-filter="Applied"   onclick="setFilter(this)">Applied</button>
+      <button class="pill"        data-filter="Interview" onclick="setFilter(this)">Interview</button>
+      <button class="pill"        data-filter="Offer"     onclick="setFilter(this)">Offer</button>
+      <button class="pill"        data-filter="Rejected"  onclick="setFilter(this)">Rejected</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Job Title</th>
+            <th>Date Applied</th>
+            <th>Status</th>
+            <th>Posting</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="job-table-body"></tbody>
+      </table>
+      <div id="empty-state" class="empty" style="display:none;">No applications yet. Add one above!</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const STORAGE_KEY = 'jobtracker_v1';
+  let jobs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let activeFilter = 'All';
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+  }
+
+  function addJob() {
+    const company = document.getElementById('company').value.trim();
+    const title   = document.getElementById('jobtitle').value.trim();
+    const date    = document.getElementById('dateApplied').value;
+    const status  = document.getElementById('status').value;
+    const url     = document.getElementById('joburl').value.trim();
+
+    if (!company || !title || !date) {
+      ['company','jobtitle','dateApplied'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) {
+          el.style.borderColor = 'var(--rejected)';
+          setTimeout(() => el.style.borderColor = '', 1200);
+        }
+      });
+      return;
+    }
+
+    jobs.unshift({ id: Date.now(), company, title, date, status, url });
+    save();
+    render();
+
+    document.getElementById('company').value     = '';
+    document.getElementById('jobtitle').value    = '';
+    document.getElementById('dateApplied').value = '';
+    document.getElementById('status').value      = 'Applied';
+    document.getElementById('joburl').value      = '';
+  }
+
+  function updateStatus(id, sel) {
+    const job = jobs.find(j => j.id === id);
+    if (!job) return;
+    job.status = sel.value;
+    sel.className = `status-select ${job.status}`;
+    save();
+    // re-render only stats + filter (avoids resetting the dropdown mid-use)
+    document.getElementById('s-total').textContent     = jobs.length;
+    document.getElementById('s-applied').textContent   = jobs.filter(j => j.status === 'Applied').length;
+    document.getElementById('s-interview').textContent = jobs.filter(j => j.status === 'Interview').length;
+    document.getElementById('s-offer').textContent     = jobs.filter(j => j.status === 'Offer').length;
+    document.getElementById('s-rejected').textContent  = jobs.filter(j => j.status === 'Rejected').length;
+  }
+
+  function deleteJob(id) {
+    jobs = jobs.filter(j => j.id !== id);
+    save();
+    render();
+  }
+
+  function setFilter(btn) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    render();
+  }
+
+  function formatDate(iso) {
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function render() {
+    const filtered = activeFilter === 'All' ? jobs : jobs.filter(j => j.status === activeFilter);
+    const tbody = document.getElementById('job-table-body');
+    const empty = document.getElementById('empty-state');
+
+    // Stats
+    document.getElementById('s-total').textContent    = jobs.length;
+    document.getElementById('s-applied').textContent  = jobs.filter(j => j.status === 'Applied').length;
+    document.getElementById('s-interview').textContent= jobs.filter(j => j.status === 'Interview').length;
+    document.getElementById('s-offer').textContent    = jobs.filter(j => j.status === 'Offer').length;
+    document.getElementById('s-rejected').textContent = jobs.filter(j => j.status === 'Rejected').length;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      empty.textContent = jobs.length === 0
+        ? 'No applications yet. Add one above!'
+        : `No applications with status "${activeFilter}".`;
+      return;
+    }
+
+    empty.style.display = 'none';
+    tbody.innerHTML = filtered.map(j => `
+      <tr>
+        <td class="company">${escape(j.company)}</td>
+        <td class="title">${escape(j.title)}</td>
+        <td style="color:var(--muted)">${formatDate(j.date)}</td>
+        <td>
+          <select class="status-select ${j.status}" onchange="updateStatus(${j.id}, this)">
+            <option ${j.status==='Applied'   ? 'selected' : ''}>Applied</option>
+            <option ${j.status==='Interview' ? 'selected' : ''}>Interview</option>
+            <option ${j.status==='Offer'     ? 'selected' : ''}>Offer</option>
+            <option ${j.status==='Rejected'  ? 'selected' : ''}>Rejected</option>
+          </select>
+        </td>
+        <td>${j.url ? `<a class="posting-link" href="${escape(j.url)}" target="_blank" rel="noopener">View ↗</a>` : '<span style="color:var(--muted)">—</span>'}</td>
+        <td><button class="btn-delete" onclick="deleteJob(${j.id})" title="Delete">✕</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function escape(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Set today's date as default
+  document.getElementById('dateApplied').valueAsDate = new Date();
+
+  render();
+</script>
+</body>
+</html>
